@@ -270,10 +270,44 @@ select, button, input[type="number"] {
     display: block;
   }
 
-  .status {
+  .mode-dock {
     position: fixed;
     left: 14px;
     top: 14px;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 8px;
+    border-radius: 16px;
+    background: rgba(8, 12, 25, .82);
+    border: 1px solid rgba(125,249,255,.22);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 22px rgba(0,0,0,.28);
+    pointer-events: auto;
+  }
+
+  .mode-dock-title {
+    color: #d9ebff;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+
+  .mode-dock button {
+    min-height: 34px;
+    width: auto;
+    padding: 7px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .status {
+    position: fixed;
+    left: 14px;
+    top: 62px;
     right: 14px;
     min-height: 42px;
     pointer-events: none;
@@ -576,6 +610,24 @@ select, button, input[type="number"] {
     }
   }
 
+  @media (max-width: 760px) {
+    .mode-dock {
+      left: 10px;
+      top: 10px;
+      max-width: calc(100vw - 20px);
+      gap: 5px;
+      padding: 6px;
+    }
+    .mode-dock button {
+      padding: 6px 8px;
+      font-size: 10px;
+    }
+    .status {
+      left: 10px;
+      top: 58px;
+      right: 10px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -604,13 +656,14 @@ select, button, input[type="number"] {
     <label>空氣阻力 <input id="drag" type="range" min="0" max="0.30" value="0.000" step="0.001"><input class="range-number" id="dragNum" type="number"></label>
     <label>時間倍率 <input id="timeScale" type="range" min="0.15" max="4" value="1" step="0.05"><input class="range-number" id="timeScaleNum" type="number"></label>
     <label>軌跡長度 <input id="trail" type="range" min="20" max="1600" value="520" step="10"><input class="range-number" id="trailNum" type="number"></label>
+    <label>軌跡粗度 <input id="trailWidth" type="range" min="0.5" max="12" value="2.2" step="0.1"><input class="range-number" id="trailWidthNum" type="number" min="0.5" max="12" step="0.1"></label>
+    <div class="color-picker">軌跡顏色 <input id="trailColor" type="color" value="#7df9ff"></div>
     <label>音量 <input id="soundVolume" type="range" min="0" max="1" value="0.42" step="0.01"><input class="range-number" id="soundVolumeNum" type="number" min="0" max="1" step="0.01"></label>
     <div class="row">
       <button id="soundToggleBtn">音效：開</button>
       <button id="pauseBtn">暫停</button>
       <button id="resetViewBtn">視角歸零</button>
     </div>
-    <button class="wide" id="orbitModeBtn">軌道模式：關</button>
   </div>
 
   <div class="section">
@@ -810,7 +863,6 @@ select, button, input[type="number"] {
       <button class="ok" id="placePlanetBtn">放置天體</button>
       <button class="danger" id="deletePlanetBtn">刪除選中</button>
     </div>
-    <button class="wide" id="bodyGravityModeBtn">固定模式</button>
   </div>
 
   <div class="section">
@@ -837,6 +889,13 @@ select, button, input[type="number"] {
 </div>
 
 <div class="placement-banner" id="placementBanner"></div>
+
+<div class="mode-dock" id="modeDock">
+  <span class="mode-dock-title">模式</span>
+  <button id="orbitModeBtn">軌道模式：關</button>
+  <button id="bodyGravityModeBtn">固定模式</button>
+</div>
+
 <div class="status" id="status"></div>
 
 <div class="help">
@@ -878,7 +937,7 @@ select, button, input[type="number"] {
   const $ = id => document.getElementById(id);
   const ui = {
     power: $("power"), angle: $("angle"), probeRadius: $("probeRadius"), projectilePreset: $("projectilePreset"),
-    drag: $("drag"), timeScale: $("timeScale"), trail: $("trail"), soundVolume: $("soundVolume"), soundToggleBtn: $("soundToggleBtn"),
+    drag: $("drag"), timeScale: $("timeScale"), trail: $("trail"), trailWidth: $("trailWidth"), trailColor: $("trailColor"), soundVolume: $("soundVolume"), soundToggleBtn: $("soundToggleBtn"),
     preset: $("preset"), planetRadius: $("planetRadius"), planetMass: $("planetMass"), atmosphere: $("atmosphere"),
     primaryColor: $("primaryColor"), secondaryColor: $("secondaryColor"),
     customStyleEditor: $("customStyleEditor"), customHighlightEnabled: $("customHighlightEnabled"),
@@ -892,7 +951,7 @@ select, button, input[type="number"] {
     customRingColor: $("customRingColor"), customRingCount: $("customRingCount"), customRingSlots: $("customRingSlots"), customRingWidth: $("customRingWidth"), customRingRotateSpeed: $("customRingRotateSpeed"), customRingRotateDir: $("customRingRotateDir"), customRingOrbitSpeed: $("customRingOrbitSpeed"), customRingOrbitDir: $("customRingOrbitDir"),
     customRingCountNum: $("customRingCountNum"), customRingWidthNum: $("customRingWidthNum"), customRingRotateSpeedNum: $("customRingRotateSpeedNum"), customRingOrbitSpeedNum: $("customRingOrbitSpeedNum"),
     powerNum: $("powerNum"), angleNum: $("angleNum"), probeRadiusNum: $("probeRadiusNum"),
-    dragNum: $("dragNum"), timeScaleNum: $("timeScaleNum"), trailNum: $("trailNum"), soundVolumeNum: $("soundVolumeNum"),
+    dragNum: $("dragNum"), timeScaleNum: $("timeScaleNum"), trailNum: $("trailNum"), trailWidthNum: $("trailWidthNum"), soundVolumeNum: $("soundVolumeNum"),
     planetRadiusNum: $("planetRadiusNum"), planetMassNum: $("planetMassNum"), atmosphereNum: $("atmosphereNum"),
     launchBtn: $("launchBtn"), setLauncherBtn: $("setLauncherBtn"), clearProbesBtn: $("clearProbesBtn"),
     pauseBtn: $("pauseBtn"), resetViewBtn: $("resetViewBtn"), orbitModeBtn: $("orbitModeBtn"),
@@ -1083,6 +1142,8 @@ select, button, input[type="number"] {
     "空氣阻力": "Air drag",
     "時間倍率": "Time scale",
     "軌跡長度": "Trail length",
+    "軌跡粗度": "Trail width",
+    "軌跡顏色": "Trail color",
     "音量": "Volume",
     "音效：開": "Sound: On",
     "音效：關": "Sound: Off",
@@ -1230,6 +1291,7 @@ select, button, input[type="number"] {
     "鬩衛一 Dysnomia": "Dysnomia",
     "亡衛一 Vanth": "Vanth",
     "自訂": "Custom",
+    "融合天體": "Merged body",
     "木衛五 Amalthea": "Amalthea",
     "木衛六 Himalia": "Himalia",
     "木衛十四 Thebe": "Thebe",
@@ -1294,6 +1356,8 @@ select, button, input[type="number"] {
     "空氣阻力": "空気抵抗",
     "時間倍率": "時間倍率",
     "軌跡長度": "軌跡長",
+    "軌跡粗度": "軌跡の太さ",
+    "軌跡顏色": "軌跡色",
     "音量": "音量",
     "音效：開": "音：オン",
     "音效：關": "音：オフ",
@@ -1441,6 +1505,7 @@ select, button, input[type="number"] {
     "鬩衛一 Dysnomia": "ディスノミア",
     "亡衛一 Vanth": "ヴァンス",
     "自訂": "カスタム",
+    "融合天體": "融合天体",
     "木衛五 Amalthea": "アマルテア",
     "木衛六 Himalia": "ヒマリア",
     "木衛十四 Thebe": "テーベ",
@@ -1792,6 +1857,7 @@ select, button, input[type="number"] {
     ui.dragNum.value = (+ui.drag.value).toFixed(3);
     ui.timeScaleNum.value = (+ui.timeScale.value).toFixed(2);
     ui.trailNum.value = +ui.trail.value;
+    if (ui.trailWidthNum) ui.trailWidthNum.value = (+ui.trailWidth.value).toFixed(1);
     if (ui.soundVolumeNum) ui.soundVolumeNum.value = (+ui.soundVolume.value).toFixed(2);
     ui.planetRadiusNum.value = +ui.planetRadius.value;
     ui.planetMassNum.value = Number.isInteger(+ui.planetMass.value) ? String(+ui.planetMass.value) : (+ui.planetMass.value).toFixed(2);
@@ -2011,6 +2077,8 @@ select, button, input[type="number"] {
     const p = {
       id: safeId(),
       x, y,
+      vx: 0, vy: 0,
+      trail: [],
       radius: +ui.planetRadius.value,
       mass: +ui.planetMass.value,
       atmosphere: +ui.atmosphere.value,
@@ -2342,50 +2410,200 @@ select, button, input[type="number"] {
     }
   }
 
+  function parseHexColor(hex) {
+    const raw = String(hex || "#808080").replace("#", "");
+    const full = raw.length === 3 ? raw.split("").map(c => c + c).join("") : raw.padEnd(6, "0").slice(0, 6);
+    const n = parseInt(full, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    const toHex = v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function blendHexByMass(c1, c2, m1, m2) {
+    const a = parseHexColor(c1);
+    const b = parseHexColor(c2);
+    const w1 = Math.max(0.0001, Math.abs(m1));
+    const w2 = Math.max(0.0001, Math.abs(m2));
+    const total = w1 + w2;
+    return rgbToHex(
+      (a.r * w1 + b.r * w2) / total,
+      (a.g * w1 + b.g * w2) / total,
+      (a.b * w1 + b.b * w2) / total
+    );
+  }
+
+  function darkRingColor(baseHex) {
+    const c = parseHexColor(baseHex);
+    const factor = 0.18 + Math.random() * 0.18;
+    return rgbToHex(c.r * factor, c.g * factor, c.b * factor);
+  }
+
+  function weightedValue(a, b, m1, m2, fallback = 0) {
+    const w1 = Math.max(0.0001, Math.abs(m1));
+    const w2 = Math.max(0.0001, Math.abs(m2));
+    const total = w1 + w2;
+    const av = Number.isFinite(+a) ? +a : fallback;
+    const bv = Number.isFinite(+b) ? +b : fallback;
+    return (av * w1 + bv * w2) / total;
+  }
+
+  function removeCelestialBody(body) {
+    let i = planets.indexOf(body);
+    if (i >= 0) planets.splice(i, 1);
+    i = probes.indexOf(body);
+    if (i >= 0) probes.splice(i, 1);
+    body.alive = false;
+    if (selectedPlanet === body) selectedPlanet = null;
+  }
+
+  function mergeCelestialBodies(a, b) {
+    if (!a || !b || a.whiteHole || b.whiteHole || a.blackHole || b.blackHole) return null;
+    if (!(a.mass > 0) || !(b.mass > 0)) return null;
+
+    const m1 = +a.mass;
+    const m2 = +b.mass;
+    const totalWeight = Math.abs(m1) + Math.abs(m2);
+    if (totalWeight <= 0) return null;
+
+    const resultingMass = (m1 + m2) * 0.95;
+    const primary = blendHexByMass(a.colors?.[0], b.colors?.[0], m1, m2);
+    const secondary = blendHexByMass(a.colors?.[1], b.colors?.[1], m1, m2);
+    const glowColor = blendHexByMass(a.glowColor || a.glow || secondary, b.glowColor || b.glow || secondary, m1, m2);
+
+    const ringChance = Math.random() < 0.30;
+    const ringCount = ringChance ? 1 + Math.floor(Math.random() * 3) : 1;
+    const ringColor = darkRingColor(blendHexByMass(a.ringColor || primary, b.ringColor || primary, m1, m2));
+
+    const merged = {
+      id: safeId(),
+      x: weightedValue(a.x, b.x, m1, m2),
+      y: weightedValue(a.y, b.y, m1, m2),
+      vx: weightedValue(a.vx || 0, b.vx || 0, m1, m2),
+      vy: weightedValue(a.vy || 0, b.vy || 0, m1, m2),
+      radius: Math.max(5, weightedValue(a.radius, b.radius, m1, m2)),
+      mass: resultingMass,
+      atmosphere: Math.max(0, weightedValue(a.atmosphere, b.atmosphere, m1, m2)),
+      name: "融合天體",
+      colors: [primary, secondary],
+      glow: glowColor,
+      glowColor,
+      glowEnabled: (a.glowEnabled !== false || b.glowEnabled !== false),
+      glowSize: weightedValue(a.glowSize, b.glowSize, m1, m2, 28),
+      glowStrength: weightedValue(a.glowStrength, b.glowStrength, m1, m2, 1),
+      haloDistance: weightedValue(a.haloDistance, b.haloDistance, m1, m2, 8),
+      haloWidth: weightedValue(a.haloWidth, b.haloWidth, m1, m2, 2),
+      haloGlowSize: weightedValue(a.haloGlowSize, b.haloGlowSize, m1, m2, 14),
+      highlightEnabled: (Math.abs(m1) >= Math.abs(m2) ? a.highlightEnabled : b.highlightEnabled) !== false,
+      stripesEnabled: (Math.abs(m1) >= Math.abs(m2) ? a.stripesEnabled : b.stripesEnabled) !== false,
+      secondaryTarget: Math.abs(m1) >= Math.abs(m2) ? (a.secondaryTarget || "highlight") : (b.secondaryTarget || "highlight"),
+      spin: Math.random() * Math.PI * 2,
+      rings: ringChance,
+      ringCount,
+      ringSlots: "auto",
+      ringWidth: ringChance ? (2 + Math.random() * 5) : 3,
+      ringColor,
+      ringRotateEnabled: ringChance && Math.random() < 0.75,
+      ringRotateDir: Math.random() < 0.5 ? "cw" : "ccw",
+      ringRotateSpeed: ringChance ? (0.12 + Math.random() * 1.25) : 0,
+      ringOrbitEnabled: ringChance && Math.random() < 0.70,
+      ringOrbitDir: Math.random() < 0.5 ? "cw" : "ccw",
+      ringOrbitSpeed: ringChance ? (0.08 + Math.random() * 0.95) : 0,
+      ringAngle: -0.65 + Math.random() * 1.3,
+      ringPhase: Math.random() * Math.PI * 2,
+      star: !!(a.star || b.star),
+      blackHole: false,
+      whiteHole: false,
+      isCustom: true,
+      trail: [],
+      mergedBody: true
+    };
+
+    const oldTrail = [...(a.trail || []).slice(-80), ...(b.trail || []).slice(-80)];
+    if (oldTrail.length) merged.trail = oldTrail.slice(-Math.min(+ui.trail.value, 120));
+
+    explode(merged.x, merged.y, primary, 78);
+    removeCelestialBody(a);
+    removeCelestialBody(b);
+    planets.push(merged);
+    selectedPlanet = merged;
+    setPlanetControls(merged);
+    return merged;
+  }
+
+  function handleCelestialMerges() {
+    if (!bodyGravityMode) return;
+
+    const bodies = [...planets, ...probes.filter(p => p.alive && p.isProjectileBody)];
+
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i];
+      if (!a || a.alive === false) continue;
+
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j];
+        if (!b || b.alive === false) continue;
+        if (!(a.mass > 0) || !(b.mass > 0)) continue;
+        if (a.blackHole || b.blackHole || a.whiteHole || b.whiteHole) continue;
+
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        const hitDistance = Math.max(2, (a.radius || 4) + (b.radius || 4));
+
+        if (d <= hitDistance) {
+          mergeCelestialBodies(a, b);
+          return;
+        }
+      }
+    }
+  }
+
   function updatePlanetsByProjectileGravity(dt) {
     if (!bodyGravityMode) return;
+
+    const massiveBodies = [
+      ...planets,
+      ...probes.filter(p => p.alive && p.isProjectileBody && p.mass)
+    ];
 
     for (const pl of planets) {
       let ax = 0, ay = 0;
 
-      for (const shot of probes) {
-        if (!shot.alive || !shot.isProjectileBody || !shot.mass) continue;
+      for (const other of massiveBodies) {
+        if (other === pl || !other.mass) continue;
 
-        const dx = shot.x - pl.x;
-        const dy = shot.y - pl.y;
+        const dx = other.x - pl.x;
+        const dy = other.y - pl.y;
         const rawD2 = dx * dx + dy * dy;
         const d = Math.sqrt(rawD2) || 0.0001;
-
-        const soft = Math.max(SOFTENING, (pl.radius + shot.radius) * (pl.radius + shot.radius) * 0.08);
-        const d2 = rawD2 + soft;
-        const force = G * shot.mass / d2;
+        const soft = Math.max(SOFTENING, ((pl.radius || 4) + (other.radius || 4)) ** 2 * 0.08);
+        const force = G * other.mass / (rawD2 + soft);
 
         ax += (dx / d) * force;
         ay += (dy / d) * force;
-
-        const hitRadius = (pl.whiteHole || shot.whiteHole) ? 0 : pl.radius + shot.radius;
-        if (hitRadius > 0 && d < hitRadius) {
-          explode((pl.x + shot.x) / 2, (pl.y + shot.y) / 2, shot.glow || pl.glow || "#7df9ff", 70);
-          shot.alive = false;
-
-          // Massive impact gives the fixed body a little impulse instead of deleting it.
-          const impulse = clamp(Math.abs(shot.mass) / Math.max(1, Math.abs(pl.mass)), 0.02, 1.6);
-          pl.vx = (pl.vx || 0) + shot.vx * impulse * 0.22;
-          pl.vy = (pl.vy || 0) + shot.vy * impulse * 0.22;
-        }
       }
 
-      pl.vx = ((pl.vx || 0) + ax * dt) * Math.max(0, 1 - 0.012 * dt);
-      pl.vy = ((pl.vy || 0) + ay * dt) * Math.max(0, 1 - 0.012 * dt);
+      pl.vx = (pl.vx || 0) + ax * dt;
+      pl.vy = (pl.vy || 0) + ay * dt;
+
+      const globalDrag = +ui.drag.value;
+      if (globalDrag > 0) {
+        const dragFactor = Math.max(0, 1 - globalDrag * dt * 1.15);
+        pl.vx *= dragFactor;
+        pl.vy *= dragFactor;
+      }
 
       const speed = len(pl.vx, pl.vy);
-      if (speed > MAX_SPEED * 0.45) {
-        pl.vx = pl.vx / speed * MAX_SPEED * 0.45;
-        pl.vy = pl.vy / speed * MAX_SPEED * 0.45;
+      if (speed > MAX_SPEED * 0.55) {
+        pl.vx = pl.vx / speed * MAX_SPEED * 0.55;
+        pl.vy = pl.vy / speed * MAX_SPEED * 0.55;
       }
 
       pl.x += pl.vx * dt;
       pl.y += pl.vy * dt;
+
+      if (len(pl.vx, pl.vy) > 0.08) recordTrail(pl);
     }
   }
 
@@ -2429,9 +2647,12 @@ select, button, input[type="number"] {
 
       const hitRadius = pl.blackHole ? pl.radius * 1.08 : pl.whiteHole ? 0 : pl.radius + probe.radius;
       if (hitRadius > 0 && d < hitRadius) {
-        explode(probe.x, probe.y, pl.glow || "#7df9ff", pl.blackHole ? 80 : 50);
-        probe.alive = false;
-        return;
+        const mergeCandidate = bodyGravityMode && probe.isProjectileBody && !pl.blackHole && !pl.whiteHole && !probe.blackHole && !probe.whiteHole && probe.mass > 0 && pl.mass > 0;
+        if (!mergeCandidate) {
+          explode(probe.x, probe.y, pl.glow || "#7df9ff", pl.blackHole ? 80 : 50);
+          probe.alive = false;
+          return;
+        }
       }
     }
 
@@ -2454,7 +2675,8 @@ select, button, input[type="number"] {
           const dy = other.y - probe.y;
           const d = Math.hypot(dx, dy) || 0.0001;
           const hit = (probe.radius || 4) + (other.radius || 4);
-          if (d < hit && probes.indexOf(probe) < probes.indexOf(other)) {
+          const bothCelestial = probe.isProjectileBody && other.isProjectileBody;
+          if (d < hit && probes.indexOf(probe) < probes.indexOf(other) && !(bodyGravityMode && bothCelestial)) {
             explode((probe.x + other.x) / 2, (probe.y + other.y) / 2, probe.glow || other.glow || "#7df9ff", 48);
             probe.alive = false;
             other.alive = false;
@@ -2484,9 +2706,7 @@ select, button, input[type="number"] {
     probe.y += probe.vy * dt;
     probe.age += dt;
 
-    probe.trail.push({ x: probe.x, y: probe.y });
-    const maxTrail = +ui.trail.value;
-    if (probe.trail.length > maxTrail) probe.trail.splice(0, probe.trail.length - maxTrail);
+    recordTrail(probe);
 
     if (Math.abs(probe.x - camera.x) > 32000 || Math.abs(probe.y - camera.y) > 32000) {
       probe.alive = false;
@@ -2860,19 +3080,45 @@ select, button, input[type="number"] {
     ctx.fillText(`${bodyName(pl.name)} M:${Math.round(pl.mass)}`, s.x + r + 9, s.y - r - 7);
   }
 
-  function drawProbe(p) {
-    if (p.trail.length > 1) {
-      ctx.save();
-      ctx.lineWidth = Math.max(1, 1.4 * camera.zoom);
-      for (let i = 1; i < p.trail.length; i++) {
-        const a = i / p.trail.length;
-        const p0 = worldToScreen(p.trail[i - 1].x, p.trail[i - 1].y);
-        const p1 = worldToScreen(p.trail[i].x, p.trail[i].y);
-        ctx.strokeStyle = `rgba(125,249,255,${a * .55})`;
-        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-      }
-      ctx.restore();
+  function trimTrail(body) {
+    if (!body.trail) body.trail = [];
+    const maxTrail = Math.max(1, +ui.trail.value);
+    if (body.trail.length > maxTrail) {
+      body.trail.splice(0, body.trail.length - maxTrail);
     }
+  }
+
+  function recordTrail(body) {
+    if (!body.trail) body.trail = [];
+    body.trail.push({ x: body.x, y: body.y });
+    trimTrail(body);
+  }
+
+  function drawTrail(body) {
+    const trail = body?.trail;
+    if (!trail || trail.length < 2) return;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(0.5, +ui.trailWidth.value * camera.zoom);
+
+    const color = ui.trailColor.value || "#7df9ff";
+    for (let i = 1; i < trail.length; i++) {
+      const a = i / trail.length;
+      const p0 = worldToScreen(trail[i - 1].x, trail[i - 1].y);
+      const p1 = worldToScreen(trail[i].x, trail[i].y);
+      ctx.strokeStyle = hexToRgba(color, a * 0.62);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawProbe(p) {
+    drawTrail(p);
 
     if (p.isProjectileBody) {
       drawPlanet(p);
@@ -3072,12 +3318,8 @@ select, button, input[type="number"] {
 
   function renderStatus() {
     const live = probes.filter(p => p.alive).length;
-    const selected = selectedPlanet ? `${bodyName(selectedPlanet.name)}｜R ${selectedPlanet.radius}｜M ${Math.round(selectedPlanet.mass)}｜Atm ${selectedPlanet.atmosphere}` : t("none");
-    const modeText = mode === "placePlanet" ? t("waitingBody") : mode === "setLauncher" ? t("waitingLauncher") : t("general");
-    const orbitText = orbitAssistMode ? t("orbitOn") : t("orbitOff");
-    const gravityText = bodyGravityMode ? t("gravityMode") : t("fixedMode");
+    const selected = selectedPlanet ? `${bodyName(selectedPlanet.name)}｜R ${Math.round(selectedPlanet.radius * 10) / 10}｜M ${Math.round(selectedPlanet.mass)}｜Atm ${Math.round(selectedPlanet.atmosphere * 10) / 10}` : t("none");
     ui.status.innerHTML = `
-      <div class="chip">${t("mode")} <strong>${modeText}｜${orbitText}｜${gravityText}</strong></div>
       <div class="chip">${t("projectiles")} <strong>${live}</strong></div>
       <div class="chip">${t("bodies")} <strong>${planets.length}</strong></div>
       <div class="chip">${t("selected")} <strong>${selected}</strong></div>
@@ -3110,6 +3352,7 @@ select, button, input[type="number"] {
       for (let step = 0; step < physicsSteps; step++) {
         for (const probe of probes) if (probe.alive) updateProbe(probe, stepDt);
         updatePlanetsByProjectileGravity(stepDt);
+        handleCelestialMerges();
       }
       for (let i = probes.length - 1; i >= 0; i--) if (!probes[i].alive) probes.splice(i, 1);
       updateSpecialBodyParticles(dt);
@@ -3118,6 +3361,9 @@ select, button, input[type="number"] {
 
     starField();
     drawLauncher();
+    if (bodyGravityMode) {
+      for (const pl of planets) drawTrail(pl);
+    }
     for (const pl of planets) drawPlanet(pl);
     for (const p of probes) drawProbe(p);
     drawParticles();
@@ -3532,169 +3778,4 @@ select, button, input[type="number"] {
   };
 
   ui.resetViewBtn.onclick = () => { camera.x = 0; camera.y = 0; camera.zoom = 1; };
-  ui.deletePlanetBtn.onclick = () => {
-    if (!selectedPlanet) return;
-    const i = planets.indexOf(selectedPlanet);
-    if (i >= 0) planets.splice(i, 1);
-    selectedPlanet = null;
-  };
-  ui.clearAllBtn.onclick = () => {
-    planets.length = 0;
-    probes.length = 0;
-    particles.length = 0;
-    selectedPlanet = null;
-    setMode("none");
-  };
-
-
-
-  ui.preset.addEventListener("change", applyPresetToSliders);
-
-  function bindRangeNumber(rangeId, numId) {
-    const range = ui[rangeId];
-    const num = ui[numId];
-    if (!range || !num) return;
-
-    range.addEventListener("input", () => {
-      num.value = rangeId === "drag" ? (+range.value).toFixed(3) : rangeId === "timeScale" ? (+range.value).toFixed(2) : range.value;
-
-      if (["planetRadius", "planetMass", "atmosphere"].includes(rangeId) && selectedPlanet) {
-        selectedPlanet.radius = +ui.planetRadius.value;
-        selectedPlanet.mass = +ui.planetMass.value;
-        selectedPlanet.atmosphere = +ui.atmosphere.value;
-      }
-
-      if (["customRingCount", "customRingWidth", "customRingRotateSpeed", "customRingOrbitSpeed"].includes(rangeId) && selectedPlanet?.isCustom) {
-        selectedPlanet.ringCount = +ui.customRingCount.value;
-        selectedPlanet.ringSlots = ui.customRingSlots.value;
-        selectedPlanet.ringWidth = +ui.customRingWidth.value;
-        selectedPlanet.ringRotateSpeed = +ui.customRingRotateSpeed.value;
-        selectedPlanet.ringOrbitSpeed = +ui.customRingOrbitSpeed.value;
-      }
-
-      if (["customGlowSize", "customGlowStrength", "customHaloDistance", "customHaloWidth", "customHaloGlowSize"].includes(rangeId) && selectedPlanet?.isCustom) {
-        selectedPlanet.glowSize = +ui.customGlowSize.value;
-        selectedPlanet.glowStrength = +ui.customGlowStrength.value;
-        selectedPlanet.haloDistance = +ui.customHaloDistance.value;
-        selectedPlanet.haloWidth = +ui.customHaloWidth.value;
-        selectedPlanet.haloGlowSize = +ui.customHaloGlowSize.value;
-      }
-    });
-
-    num.addEventListener("change", () => {
-      let v = +num.value;
-      const lo = +range.min;
-      const hi = +range.max;
-      if (Number.isNaN(v)) v = +range.value;
-      v = clamp(v, lo, hi);
-      range.value = v;
-      num.value = rangeId === "drag" ? v.toFixed(3) : rangeId === "timeScale" ? v.toFixed(2) : rangeId === "planetMass" ? String(Math.round(v)) : Math.round(v * 1000) / 1000;
-      range.dispatchEvent(new Event("input"));
-    });
-  }
-
-  bindRangeNumber("power", "powerNum");
-  bindRangeNumber("angle", "angleNum");
-  bindRangeNumber("probeRadius", "probeRadiusNum");
-  bindRangeNumber("drag", "dragNum");
-  bindRangeNumber("timeScale", "timeScaleNum");
-  bindRangeNumber("trail", "trailNum");
-  bindRangeNumber("soundVolume", "soundVolumeNum");
-  bindRangeNumber("planetRadius", "planetRadiusNum");
-  bindRangeNumber("planetMass", "planetMassNum");
-  bindRangeNumber("atmosphere", "atmosphereNum");
-  bindRangeNumber("customRingCount", "customRingCountNum");
-  bindRangeNumber("customRingWidth", "customRingWidthNum");
-  bindRangeNumber("customRingRotateSpeed", "customRingRotateSpeedNum");
-  bindRangeNumber("customRingOrbitSpeed", "customRingOrbitSpeedNum");
-  bindRangeNumber("customGlowSize", "customGlowSizeNum");
-  bindRangeNumber("customGlowStrength", "customGlowStrengthNum");
-  bindRangeNumber("customHaloDistance", "customHaloDistanceNum");
-  bindRangeNumber("customHaloWidth", "customHaloWidthNum");
-  bindRangeNumber("customHaloGlowSize", "customHaloGlowSizeNum");
-
-
-  if (ui.customHighlightEnabled) {
-    ui.customHighlightEnabled.onclick = () => setCustomHighlightEnabled(!customHighlightEnabledDraft);
-    ui.customStripesEnabled.onclick = () => setCustomStripesEnabled(!customStripesEnabledDraft);
-    ui.customGlowEnabled.onclick = () => setCustomGlowEnabled(!customGlowEnabledDraft);
-    ui.secondaryTarget.addEventListener("change", () => setSecondaryTarget(ui.secondaryTarget.value));
-    ui.customGlowColor.addEventListener("input", () => {
-      if (selectedPlanet?.isCustom) {
-        selectedPlanet.glowColor = ui.customGlowColor.value;
-        selectedPlanet.glow = ui.customGlowColor.value;
-      }
-    });
-  }
-
-  if (ui.customRingEnabled) {
-    ui.customRingEnabled.onclick = () => setCustomRingEnabled(!customRingEnabledDraft);
-    ui.customRingRotateEnabled.onclick = () => setCustomRingRotateEnabled(!customRingRotateEnabledDraft);
-    ui.customRingOrbitEnabled.onclick = () => setCustomRingOrbitEnabled(!customRingOrbitEnabledDraft);
-    ui.customRingColor.addEventListener("input", () => {
-      if (selectedPlanet?.isCustom) selectedPlanet.ringColor = ui.customRingColor.value;
-    });
-    ui.customRingSlots.addEventListener("change", () => {
-      if (selectedPlanet?.isCustom) selectedPlanet.ringSlots = ui.customRingSlots.value;
-    });
-    ui.customRingRotateDir.addEventListener("change", () => {
-      if (selectedPlanet?.isCustom) selectedPlanet.ringRotateDir = ui.customRingRotateDir.value;
-    });
-    ui.customRingOrbitDir.addEventListener("change", () => {
-      if (selectedPlanet?.isCustom) selectedPlanet.ringOrbitDir = ui.customRingOrbitDir.value;
-    });
-  }
-
-  const colorInputs = ["primaryColor", "secondaryColor"];
-  colorInputs.forEach(id => {
-    if (!ui[id]) return;
-    ui[id].addEventListener("input", () => {
-      if (selectedPlanet) {
-        selectedPlanet.colors = [ui.primaryColor.value, ui.secondaryColor.value];
-        if (!selectedPlanet.isCustom) {
-          selectedPlanet.glow = ui.secondaryColor.value;
-          selectedPlanet.glowColor = ui.secondaryColor.value;
-        }
-      }
-    });
-  });
-
-  addEventListener("keydown", e => {
-    if (e.code === "Space") { e.preventDefault(); launchProbe(); }
-    if (e.key.toLowerCase() === "p") ui.placePlanetBtn.click();
-    if (e.key.toLowerCase() === "l") ui.setLauncherBtn.click();
-    if (e.key.toLowerCase() === "r") ui.resetViewBtn.click();
-    if (e.key.toLowerCase() === "o") ui.orbitModeBtn.click();
-    if (e.key === "Delete" || e.key === "Backspace") ui.deletePlanetBtn.click();
-  });
-
-  // 初始場景
-  ui.preset.value = "earth"; applyPresetToSliders();
-  makePlanet(0, 0, "earth");
-  ui.preset.value = "moon"; applyPresetToSliders();
-  makePlanet(310, -120, "moon");
-  selectedPlanet = planets[0];
-  setPlanetControls(selectedPlanet);
-  populateProjectileSelect();
-  applyLanguage(currentLang);
-  syncLabels();
-
-  // Canvas roundRect fallback
-  if (!CanvasRenderingContext2D.prototype.roundRect) {
-    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
-      if (w < 2 * r) r = w / 2;
-      if (h < 2 * r) r = h / 2;
-      this.beginPath();
-      this.moveTo(x + r, y);
-      this.arcTo(x + w, y, x + w, y + h, r);
-      this.arcTo(x + w, y + h, x, y + h, r);
-      this.arcTo(x, y + h, x, y, r);
-      this.arcTo(x, y, x + w, y, r);
-      this.closePath();
-      return this;
-    };
-  }
-})();
-</script>
-</body>
-</html>
+  ui.deletePlanetBtn.o

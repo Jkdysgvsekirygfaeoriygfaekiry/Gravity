@@ -2843,11 +2843,14 @@ select, button, input[type="number"] {
 
     if (selectedPlanet === pl) {
       ctx.save();
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
       ctx.strokeStyle = "#7df9ff";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 6]);
+      ctx.shadowColor = "#7df9ff";
+      ctx.shadowBlur = 6 + pulse * 8;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.arc(s.x, s.y, r + 9, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, r + 9 + pulse * 2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -3128,9 +3131,29 @@ select, button, input[type="number"] {
   function findPlanet(wx, wy) {
     for (let i = planets.length - 1; i >= 0; i--) {
       const p = planets[i];
-      if (len(wx - p.x, wy - p.y) <= p.radius + 8 / camera.zoom) return p;
+      if (len(wx - p.x, wy - p.y) <= p.radius + 12 / camera.zoom) return p;
     }
     return null;
+  }
+
+  function findPlanetAtScreen(sx, sy) {
+    let best = null;
+    let bestDist = Infinity;
+
+    // Screen-space hit testing is much more reliable on touch/HiDPI displays.
+    for (let i = planets.length - 1; i >= 0; i--) {
+      const p = planets[i];
+      const s = worldToScreen(p.x, p.y);
+      const visualRadius = Math.max(18, p.radius * camera.zoom);
+      const hitRadius = visualRadius + 14;
+      const d = Math.hypot(sx - s.x, sy - s.y);
+
+      if (d <= hitRadius && d < bestDist) {
+        best = p;
+        bestDist = d;
+      }
+    }
+    return best;
   }
 
 
@@ -3153,7 +3176,11 @@ select, button, input[type="number"] {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function updateMouseFromScreen(x, y) {
+  function updateMouseFromScreen(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
     mouse.x = x;
     mouse.y = y;
     const w = screenToWorld(x, y);
@@ -3162,8 +3189,11 @@ select, button, input[type="number"] {
     return w;
   }
 
-  function handlePrimaryTapOrDragStart(x, y) {
-    const w = updateMouseFromScreen(x, y);
+  function handlePrimaryTapOrDragStart(clientX, clientY) {
+    const w = updateMouseFromScreen(clientX, clientY);
+    const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
 
     if (mode === "setLauncher") {
       launcher.x = w.x;
@@ -3180,15 +3210,18 @@ select, button, input[type="number"] {
       return "placed";
     }
 
-    const hit = findPlanet(w.x, w.y);
+    // Selection always wins over camera panning.
+    const hit = findPlanetAtScreen(sx, sy) || findPlanet(w.x, w.y);
     if (hit) {
       selectedPlanet = hit;
       setPlanetControls(hit);
       draggingPlanet = hit;
+      soundPlace(hit.x);
       return "dragPlanet";
     }
 
-    selectedPlanet = null;
+    // Keep the current selection when tapping empty space.
+    // This prevents accidental deselection while trying to edit the body.
     return "pan";
   }
 

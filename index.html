@@ -270,11 +270,25 @@ select, button, input[type="number"] {
     display: block;
   }
 
-  .mode-dock {
+  .top-hud {
     position: fixed;
     left: 14px;
     top: 14px;
+    right: 14px;
     z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: none;
+  }
+  .top-hud::-webkit-scrollbar { display: none; }
+
+  .mode-dock {
+    flex: 0 0 auto;
     pointer-events: auto;
     display: flex;
     align-items: center;
@@ -286,20 +300,18 @@ select, button, input[type="number"] {
     backdrop-filter: blur(10px);
     box-shadow: 0 0 22px rgba(0,0,0,.3);
   }
-  .mode-dock-title { color:#e2efff; font-weight:700; font-size:12px; padding:0 3px; }
+  .mode-dock-title { color:#e2efff; font-weight:700; font-size:12px; padding:0 3px; white-space:nowrap; }
   .mode-dock button { width:auto; min-height:34px; padding:7px 10px; border-radius:10px; font-size:11px; white-space:nowrap; }
 
   .status {
-    position: fixed;
-    left: 14px;
-    top: 62px;
-    right: 14px;
+    position: static;
+    flex: 0 0 auto;
     min-height: 42px;
     pointer-events: none;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
-    align-items: start;
+    align-items: center;
   }
 
   .chip {
@@ -595,6 +607,29 @@ select, button, input[type="number"] {
     }
   }
 
+  @media (max-width: 760px) {
+    .top-hud {
+      left: 10px;
+      top: 10px;
+      right: 10px;
+      gap: 7px;
+    }
+    .mode-dock {
+      gap: 5px;
+      padding: 6px;
+    }
+    .mode-dock button {
+      padding: 6px 8px;
+      font-size: 10px;
+    }
+    .status {
+      gap: 6px;
+    }
+    .chip {
+      padding: 7px 9px;
+      font-size: 11px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -856,12 +891,14 @@ select, button, input[type="number"] {
 </div>
 
 <div class="placement-banner" id="placementBanner"></div>
-<div class="mode-dock" id="modeDock">
-  <span class="mode-dock-title">模式</span>
-  <button id="orbitModeBtn">軌道模式：關</button>
-  <button id="bodyGravityModeBtn">固定模式</button>
+<div class="top-hud" id="topHud">
+  <div class="mode-dock" id="modeDock">
+    <span class="mode-dock-title">模式</span>
+    <button id="orbitModeBtn">軌道模式：關</button>
+    <button id="bodyGravityModeBtn">固定模式</button>
+  </div>
+  <div class="status" id="status"></div>
 </div>
-<div class="status" id="status"></div>
 
 <div class="help">
   <b>玩法小提醒</b><br>
@@ -1085,9 +1122,42 @@ select, button, input[type="number"] {
   };
   let currentLang = "zh";
   const TEXT = {
-    zh: { language:"語言", panelOpen:"控制面板 ▲", panelClose:"關閉面板 ▼", launch:"發射", setLauncher:"設定發射台", placeBody:"放置天體", placingLauncher:"點宇宙放置中...", placingBody:"點宇宙放置中...", clearProjectiles:"清除小球", pause:"暫停", resume:"繼續", orbitOn:"軌道模式：開", orbitOff:"軌道模式：關", mode:"模式", general:"一般", waitingBody:"等待你點宇宙放天體", waitingLauncher:"等待你點宇宙放發射台", projectiles:"小球", bodies:"天體", selected:"選中", none:"無", drag:"空阻", probe:"小球", soundOn:"音效：開", soundOff:"音效：關", fixedMode:"固定モード", gravityMode:"重力モード" },
-    en: { language:"Lang", panelOpen:"Controls ▲", panelClose:"Close ▼", launch:"Launch", setLauncher:"Set launcher", placeBody:"Place body", placingLauncher:"Click space...", placingBody:"Click space...", clearProjectiles:"Clear shots", pause:"Pause", resume:"Resume", orbitOn:"Orbit assist: On", orbitOff:"Orbit assist: Off", mode:"Mode", general:"Normal", waitingBody:"Click space to place a body", waitingLauncher:"Click space to place launcher", projectiles:"Shots", bodies:"Bodies", selected:"Selected", none:"None", drag:"Drag", probe:"Probe", soundOn:"Sound: On", soundOff:"Sound: Off", fixedMode:"Fixed mode", gravityMode:"Gravity mode" },
-    ja: { language:"言語", panelOpen:"操作パネル ▲", panelClose:"閉じる ▼", launch:"発射", setLauncher:"発射台設定", placeBody:"天体を配置", placingLauncher:"宇宙をタップ...", placingBody:"宇宙をタップ...", clearProjectiles:"弾を消去", pause:"停止", resume:"再開", orbitOn:"軌道補助：オン", orbitOff:"軌道補助：オフ", mode:"モード", general:"通常", waitingBody:"宇宙をタップして天体を配置", waitingLauncher:"宇宙をタップして発射台を配置", projectiles:"弾", bodies:"天体", selected:"選択", none:"なし", drag:"抵抗", probe:"小球", soundOn:"音：オン", soundOff:"音：オフ", fixedMode:"固定モード", gravityMode:"重力モード" }
+    zh: {
+      language:"語言", panelOpen:"控制面板 ▲", panelClose:"關閉面板 ▼",
+      launch:"發射", setLauncher:"設定發射台", placeBody:"放置天體",
+      placingLauncher:"點宇宙放置中...", placingBody:"點宇宙放置中...",
+      clearProjectiles:"清除小球", pause:"暫停", resume:"繼續",
+      orbitOn:"軌道模式：開", orbitOff:"軌道模式：關",
+      fixedMode:"固定模式", gravityMode:"重力模式",
+      mode:"模式", general:"一般",
+      waitingBody:"等待你點宇宙放天體", waitingLauncher:"等待你點宇宙放發射台",
+      projectiles:"小球", bodies:"天體", selected:"選中", none:"無",
+      drag:"空阻", probe:"小球", soundOn:"音效：開", soundOff:"音效：關"
+    },
+    en: {
+      language:"Language", panelOpen:"Controls ▲", panelClose:"Close ▼",
+      launch:"Launch", setLauncher:"Set launcher", placeBody:"Place body",
+      placingLauncher:"Click space...", placingBody:"Click space...",
+      clearProjectiles:"Clear shots", pause:"Pause", resume:"Resume",
+      orbitOn:"Orbit mode: On", orbitOff:"Orbit mode: Off",
+      fixedMode:"Fixed mode", gravityMode:"Gravity mode",
+      mode:"Mode", general:"Normal",
+      waitingBody:"Click space to place a body", waitingLauncher:"Click space to place launcher",
+      projectiles:"Shots", bodies:"Bodies", selected:"Selected", none:"None",
+      drag:"Drag", probe:"Probe", soundOn:"Sound: On", soundOff:"Sound: Off"
+    },
+    ja: {
+      language:"言語", panelOpen:"操作パネル ▲", panelClose:"閉じる ▼",
+      launch:"発射", setLauncher:"発射台設定", placeBody:"天体を配置",
+      placingLauncher:"宇宙をタップ...", placingBody:"宇宙をタップ...",
+      clearProjectiles:"弾を消去", pause:"停止", resume:"再開",
+      orbitOn:"軌道モード：オン", orbitOff:"軌道モード：オフ",
+      fixedMode:"固定モード", gravityMode:"重力モード",
+      mode:"モード", general:"通常",
+      waitingBody:"宇宙をタップして天体を配置", waitingLauncher:"宇宙をタップして発射台を配置",
+      projectiles:"弾", bodies:"天体", selected:"選択", none:"なし",
+      drag:"抵抗", probe:"小球", soundOn:"音：オン", soundOff:"音：オフ"
+    }
   };
 
   const UI_TRANSLATIONS = {
@@ -1545,22 +1615,28 @@ select, button, input[type="number"] {
 
     for (const node of nodes) {
       const parent = node.parentElement;
-      if (!parent.dataset.i18nZhText) parent.dataset.i18nZhText = node.nodeValue.trim();
-      const original = parent.dataset.i18nZhText;
-      node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), trText(original));
+      const current = node.nodeValue.trim();
+      if (!parent.dataset.i18nZhText) parent.dataset.i18nZhText = current;
+      const zhSource = parent.dataset.i18nZhText;
+      const target = currentLang === "zh" ? zhSource : trText(zhSource);
+      node.nodeValue = node.nodeValue.replace(current, target);
     }
 
     document.querySelectorAll("optgroup[label]").forEach(group => {
       if (!group.dataset.i18nZhLabel) group.dataset.i18nZhLabel = group.label;
-      group.label = trText(group.dataset.i18nZhLabel);
+      group.label = currentLang === "zh" ? group.dataset.i18nZhLabel : trText(group.dataset.i18nZhLabel);
     });
 
     document.querySelectorAll("option").forEach(option => {
       if (!option.dataset.i18nZhText) option.dataset.i18nZhText = option.textContent.trim();
-      option.textContent = trText(option.dataset.i18nZhText);
+      option.textContent = currentLang === "zh"
+        ? option.dataset.i18nZhText
+        : trText(option.dataset.i18nZhText);
     });
 
-    document.title = trText("引力彈道實驗室 Gravity Lab");
+    document.title = currentLang === "zh"
+      ? "引力彈道實驗室 Gravity Lab"
+      : trText("引力彈道實驗室 Gravity Lab");
   }
 
   function bodyName(name) {
@@ -1607,7 +1683,15 @@ select, button, input[type="number"] {
     if (ui.clearProbesBtn) ui.clearProbesBtn.textContent = t("clearProjectiles");
     if (ui.pauseBtn) ui.pauseBtn.textContent = paused ? t("resume") : t("pause");
     translateStaticUI();
-    if (ui.orbitModeBtn) ui.orbitModeBtn.textContent = orbitAssistMode ? t("orbitOn") : t("orbitOff");
+
+    const modeDockTitle = document.querySelector(".mode-dock-title");
+    if (modeDockTitle) modeDockTitle.textContent = t("mode");
+
+    if (ui.orbitModeBtn) {
+      ui.orbitModeBtn.textContent = orbitAssistMode ? t("orbitOn") : t("orbitOff");
+      ui.orbitModeBtn.classList.toggle("orbit-active", orbitAssistMode);
+    }
+
     if (ui.bodyGravityModeBtn) {
       ui.bodyGravityModeBtn.textContent = bodyGravityMode ? t("gravityMode") : t("fixedMode");
       ui.bodyGravityModeBtn.classList.toggle("orbit-active", bodyGravityMode);
@@ -3715,14 +3799,12 @@ select, button, input[type="number"] {
 
   ui.orbitModeBtn.onclick = () => {
     orbitAssistMode = !orbitAssistMode;
-    ui.orbitModeBtn.textContent = orbitAssistMode ? t("orbitOn") : t("orbitOff");
-    ui.orbitModeBtn.classList.toggle("orbit-active", orbitAssistMode);
+    applyLanguage(currentLang);
   };
 
   ui.bodyGravityModeBtn.onclick = () => {
     bodyGravityMode = !bodyGravityMode;
-    ui.bodyGravityModeBtn.textContent = bodyGravityMode ? t("gravityMode") : t("fixedMode");
-    ui.bodyGravityModeBtn.classList.toggle("orbit-active", bodyGravityMode);
+    applyLanguage(currentLang);
   };
 
   ui.resetViewBtn.onclick = () => { camera.x = 0; camera.y = 0; camera.zoom = 1; };
